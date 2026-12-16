@@ -328,6 +328,26 @@ ITCSS-style numbered layers, imported in order by `main.scss` via `@use`:
   video.
 - `07-utilities/` — visibility (`u-` prefix, e.g. `u-visually-hidden`).
 - BEM-ish class naming (`c-overview__facets__year`), matching the Razor markup.
+- **Desktop header layout** (`06-components/_header.scss`): deliberately does
+  *not* use the shared `.row`/`col-*` 12-col grid. A fixed col-3/6/3 split gave
+  the nav links a width unrelated to their count, so they wrapped onto two rows
+  at every width below ~1366px. It is now a content-sized 3-column grid
+  (`minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr)`: logo /
+  centered main links / secondary links) with `nowrap` links. Type, link padding
+  and gaps step down in the `tablet` range (768–1023px). The desktop link gap is
+  deliberately small: at exactly 1024px the current menu has only ~26px spare.
+- **The menu is CMS-editable, so no breakpoint can guarantee it fits.** The fix
+  is **CSS-only by explicit user request (no JS for this)**: the main link
+  group's column may shrink to 0 and the group is `overflow-x: auto`, so a
+  menu too long for the width becomes a horizontally scrollable single row
+  instead of wrapping or overlapping. It's `justify-content: start` on purpose:
+  centering is done by the grid column (which equals the links' width when they
+  fit), and centering inside a scroll container would make overflowing links at
+  the start unreachable. The active-link indicator sits inside the group, so the
+  scroll container doesn't clip it. Logo and external links are never squeezed;
+  `.c-header` has `overflow-x: clip` as the last resort against page scroll if
+  editors add too many external links. The hamburger menu still only takes over
+  below `tablet` (768px); below that the header is `display: none`.
 
 ### 2.3 JS components (`src/js/`)
 - `main.js` — **component auto-loader**: on `DOMContentLoaded`, scans
@@ -511,6 +531,21 @@ The runner is **not** the deploy host. Three VMs:
   `secrets.DEPLOY_SSH_KEY`.
 - The app VM builds the image itself (no registry), so those hosts need a few GB
   of free disk for SDK/node layers — hence the always-on remote prune step.
+
+### Local browser checking
+- A Playwright MCP server is configured in the user-level `~/.cursor/mcp.json`
+  (`@playwright/mcp`, headless, pointed at the system `/usr/bin/chromium` so no
+  browser download is needed). MCP servers only load on a Cursor restart/reload.
+- Without it, drive the system Chromium with `playwright-core` (install it in a
+  temp dir; `chromium.launch({ executablePath: '/usr/bin/chromium' })`). Do
+  **not** use `chromium --headless --virtual-time-budget --dump-dom` to test
+  anything involving `ResizeObserver`/`requestAnimationFrame`: virtual time
+  starves rendering frames, so such behavior appears to lag or get stuck.
+  Layout checks should load Quicksand from Google Fonts, otherwise text is
+  measured in a fallback font. Screenshots read back at ~0.8x scale, so compare
+  before/after rather than trusting absolute pixels.
+- Dependencies: `frontend/node_modules` can go stale; if the sprite script fails
+  with a missing FontAwesome SVG, run `npm ci`.
 
 ### Other tooling / files
 - `.dockerignore` — excludes build outputs, `node_modules`, the generated sprite,

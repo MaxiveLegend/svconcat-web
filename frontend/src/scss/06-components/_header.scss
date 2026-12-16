@@ -18,6 +18,11 @@
     display: block;
     height: var(--header-height);
   }
+
+  // Last-resort guard: only the main links can scroll, so if editors ever add
+  // more external links than fit beside the logo, clip rather than letting the
+  // whole page scroll sideways.
+  overflow-x: clip;
   
   &__nav {
     // Mobile: the shared `.row` grid would cram the logo + nav groups into a
@@ -31,13 +36,20 @@
     @include mq.media-breakpoint-up(tablet) {
       display: grid;
 
-      // The header is a full-width bar, so its 12-col grid must always fill the
-      // available width. Without this, the shared `.row` desktop-large rule caps
-      // columns at `minmax(0, 80px)`, leaving empty space on the right between
-      // ~1520px and the `wide` (1728px) breakpoint.
-      grid-template-columns: repeat(12, 1fr);
+      // Sized by content instead of the shared 12-col grid: a fixed col-3/6/3
+      // split gave the links a width unrelated to how many there are, so they
+      // wrapped onto a second row. The side columns are 1fr so the main group
+      // stays centered, but never narrower than their content so neighbouring
+      // groups can't overlap. The main column may shrink to 0 because editors
+      // control the menu: when it can't fit, that group scrolls instead.
+      grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+      column-gap: 0.5rem;
       height: 100%;
       padding-block: 0;
+
+      @include mq.media-breakpoint-up(desktop) {
+        column-gap: 1rem;
+      }
     }
     
     &__group {
@@ -47,11 +59,28 @@
 
       @include mq.media-breakpoint-up(tablet) {
         height: 100%;
+
+        // Link padding already separates items in the tablet range.
+        gap: 0;
+      }
+
+      // Kept small: at exactly the desktop breakpoint the larger type leaves
+      // the current menu only a few pixels of room.
+      @include mq.media-breakpoint-up(desktop) {
+        gap: 0.5rem;
       }
       
       &.c-header__nav__group--main {
-        flex-wrap: wrap;
-        justify-content: center;
+        flex-wrap: nowrap;
+
+        // Centering comes from the grid column, which is exactly as wide as the
+        // links whenever they fit. Centering here instead would push overflowing
+        // links off the start edge, where they can't be scrolled to.
+        justify-content: start;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-light) transparent;
       }
       
       &.c-header__nav__group--secondary {
@@ -73,12 +102,20 @@
       display: flex;
       align-items: center;
       position: relative;
+      white-space: nowrap;
 
+      // Links can't wrap, so the tablet range uses tighter type and padding to
+      // fit the same items; full size returns at `desktop`.
       @include mq.media-breakpoint-up(tablet) {
-        font-size: $font-large;
-        padding-inline: 1rem;
+        font-size: $font-medium;
+        padding-inline: 0.5rem;
         padding-block: 0;
         height: 100%;
+      }
+
+      @include mq.media-breakpoint-up(desktop) {
+        font-size: $font-large;
+        padding-inline: 1rem;
       }
       
       &:hover,
